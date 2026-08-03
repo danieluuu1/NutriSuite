@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ScanBarcode, CheckCircle, AlertTriangle, Info, ShoppingCart, Plus, Trash2, ShieldAlert } from 'lucide-react';
 import { BARCODE_DATABASE } from '../data/barcodeProducts';
-import { BarcodeProduct } from '../types';
+import type { BarcodeProduct } from '../types';
 
 const NOVA_INFO: Record<number, { label: string; color: string; description: string }> = {
   1: { label: 'Alimentos sin procesar o mínimamente procesados', color: '#10b981', description: 'Alimentos naturales o con mínimas modificaciones (ej. frutas, avena, verduras). Opción ideal.' },

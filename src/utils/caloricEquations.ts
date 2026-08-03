@@ -1,4 +1,4 @@
-import { AmputationLimb } from '../types';
+import type { AmputationLimb } from '../types';
 
 export const OSTERKAMP_AMPUTATION_LIMBS: AmputationLimb[] = [
   { id: 'mano', name: 'Mano (0.7%)', percentage: 0.7 },

@@ -1,4 +1,4 @@
-import { Supplement } from '../types';
+import type { Supplement } from '../types';
 
 export const SUPPLEMENTS_DATABASE: Supplement[] = [
   // --- ABBOTT NUTRITION ---

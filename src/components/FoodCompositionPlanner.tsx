@@ -5,8 +5,8 @@ import {
   calculateCorrectedWeightForAmputation,
   OSTERKAMP_AMPUTATION_LIMBS,
   CATABOLIC_STRESS_CONDITIONS,
-  CaloricResult,
 } from '../utils/caloricEquations';
+import type { CaloricResult } from '../utils/caloricEquations';
 
 const MICRONUTRIENTS_DATA = [
   { name: 'Hierro', key: 'iron', unit: 'mg', normalVal: '18 mg', veganPriority: 1, renalPriority: 5, defaultPriority: 3 },

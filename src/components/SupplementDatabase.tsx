@@ -4,7 +4,7 @@ import {
   ChevronDown, X, Info, Layers, Building2, Package, Sparkles, AlertTriangle, Droplets
 } from 'lucide-react';
 import { SUPPLEMENTS_DATABASE } from '../data/supplementsData';
-import { Supplement, HospitalArea, SupplementFormat, MolecularClassification } from '../types';
+import type { Supplement, HospitalArea, SupplementFormat, MolecularClassification } from '../types';
 
 const HOSPITAL_AREAS: HospitalArea[] = [
   'Medicina Interna',
