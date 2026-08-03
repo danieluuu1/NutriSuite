@@ -1,236 +1,498 @@
 import React, { useState } from 'react';
-import { Search, Filter, ShieldCheck, AlertCircle, Star, ChevronDown, X } from 'lucide-react';
+import {
+  Search, Filter, ShieldCheck, AlertCircle, ShieldAlert, Check,
+  ChevronDown, X, Info, Layers, Building2, Package, Sparkles, AlertTriangle, Droplets
+} from 'lucide-react';
+import { SUPPLEMENTS_DATABASE } from '../data/supplementsData';
+import { Supplement, HospitalArea, SupplementFormat, MolecularClassification } from '../types';
 
-interface Supplement {
-  id: string;
-  name: string;
-  brand: string;
-  category: string;
-  type: string;
-  targetAudience: string;
-  kcalPer100: number;
-  proteinG: number;
-  carbsG: number;
-  fatG: number;
-  fiberG: number;
-  presentation: string;
-  flavor: string[];
-  clinicalUse: string[];
-}
-
-const SUPPLEMENTS_DB: Supplement[] = [
-  { id: '1', name: 'Ensure Advance', brand: 'Abbott', category: 'Oral', type: 'Hiperproteico', targetAudience: 'Adultos', kcalPer100: 100, proteinG: 8.8, carbsG: 11.5, fatG: 3.0, fiberG: 1.5, presentation: 'Polvo', flavor: ['Vainilla', 'Chocolate', 'Fresa'], clinicalUse: ['Desnutrición', 'Pérdida de peso', 'Postquirúrgico'] },
-  { id: '2', name: 'Glucerna SR', brand: 'Abbott', category: 'Clínico', type: 'Especializado Diabetes', targetAudience: 'Adultos con DM', kcalPer100: 100, proteinG: 4.2, carbsG: 9.6, fatG: 4.9, fiberG: 2.5, presentation: 'Líquido', flavor: ['Vainilla', 'Chocolate'], clinicalUse: ['Diabetes tipo 2', 'Hiperglucemia hospitalaria'] },
-  { id: '3', name: 'Nepro HP', brand: 'Abbott', category: 'Clínico', type: 'Especializado Renal', targetAudience: 'Adultos en diálisis', kcalPer100: 180, proteinG: 9.0, carbsG: 16.0, fatG: 9.5, fiberG: 0.0, presentation: 'Líquido', flavor: ['Fresa', 'Vainilla'], clinicalUse: ['Enfermedad renal crónica', 'Hemodiálisis', 'Diálisis peritoneal'] },
-  { id: '4', name: 'Isosource Energy Fiber', brand: 'Nestlé', category: 'Enteral', type: 'Polimérico Hipercalórico', targetAudience: 'Adultos con restricción hídrica', kcalPer100: 150, proteinG: 5.6, carbsG: 18.7, fatG: 5.8, fiberG: 2.2, presentation: 'Líquido RTH', flavor: ['Neutro'], clinicalUse: ['Restricción hídrica', 'Requerimiento calórico elevado'] },
-  { id: '5', name: 'Peptamen Junior', brand: 'Nestlé', category: 'Pediátrico', type: 'Elemental/Semi-elemental', targetAudience: 'Niños 1-10 años', kcalPer100: 100, proteinG: 4.0, carbsG: 11.0, fatG: 4.4, fiberG: 0.0, presentation: 'Polvo', flavor: ['Neutro', 'Vainilla'], clinicalUse: ['Malabsorción', 'Síndrome de intestino corto', 'Falla intestinal'] },
-  { id: '6', name: 'Fresubin 2kcal Drink', brand: 'Fresenius Kabi', category: 'Oral', type: 'Hipercalórico Hiperproteico', targetAudience: 'Adultos con desnutrición', kcalPer100: 200, proteinG: 10.0, carbsG: 22.6, fatG: 9.3, fiberG: 0.0, presentation: 'Líquido RTD', flavor: ['Frutas del bosque', 'Vainilla', 'Caramelo'], clinicalUse: ['Desnutrición severa', 'Oncología', 'Postquirúrgico'] },
-  { id: '7', name: 'Impact Oral', brand: 'Nestlé', category: 'Clínico', type: 'Inmunomodulador', targetAudience: 'Pacientes quirúrgicos', kcalPer100: 75, proteinG: 5.6, carbsG: 8.5, fatG: 2.5, fiberG: 0.5, presentation: 'Polvo', flavor: ['Vainilla'], clinicalUse: ['Preoperatorio', 'Postquirúrgico', 'Trauma', 'Quemaduras'] },
-  { id: '8', name: 'Ensure Plus Advance', brand: 'Abbott', category: 'Oral', type: 'Hipercalórico', targetAudience: 'Adultos >65 años', kcalPer100: 150, proteinG: 7.5, carbsG: 20.0, fatG: 5.7, fiberG: 1.5, presentation: 'Líquido RTD', flavor: ['Vainilla', 'Chocolate', 'Fresa'], clinicalUse: ['Sarcopenia', 'Desnutrición', 'Geriatría'] },
+const HOSPITAL_AREAS: HospitalArea[] = [
+  'Medicina Interna',
+  'Cirugía',
+  'UCI (Cuidados Intensivos)',
+  'Oncología',
+  'Unidad de Quemados',
+  'Cuidados Intermedios',
+  'Neonatología',
+  'Ginecología',
+  'Emergencias',
 ];
 
-const categoryColors: Record<string, { bg: string; text: string }> = {
-  'Oral': { bg: 'rgba(99, 102, 241, 0.15)', text: '#818cf8' },
-  'Enteral': { bg: 'rgba(14, 165, 233, 0.15)', text: '#38bdf8' },
-  'Clínico': { bg: 'rgba(245, 158, 11, 0.15)', text: '#fbbf24' },
-  'Pediátrico': { bg: 'rgba(236, 72, 153, 0.15)', text: '#f472b6' },
-};
+const BRANDS = ['Todos', 'Abbott', 'Nestlé', 'Fresenius Kabi', 'B. Braun'];
+
+const MOLECULAR_TYPES: (MolecularClassification | 'Todos')[] = [
+  'Todos',
+  'Polimérica (Macronutrientes intactos)',
+  'Modular (Nutriente único aislado)',
+  'Oligomérica / Semi-elemental (Peptídica)',
+];
+
+const AGE_RANGES = ['Todas las edades', 'Pediátrico (<10 años)', 'Adultos (18-65 años)', 'Adulto Mayor (>65 años)'];
 
 export default function SupplementDatabase() {
   const [searchTerm, setSearchTerm] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<string>('Todos');
-  const [selected, setSelected] = useState<Supplement | null>(null);
+  const [selectedBrand, setSelectedBrand] = useState<string>('Todos');
+  const [selectedMolecular, setSelectedMolecular] = useState<string>('Todos');
+  const [selectedAge, setSelectedAge] = useState<string>('Todas las edades');
+  const [selectedFormat, setSelectedFormat] = useState<string>('Todos');
+  
+  // Hospital Immunological context
+  const [selectedArea, setSelectedArea] = useState<HospitalArea>('Medicina Interna');
+  const [isImmunocompromised, setIsImmunocompromised] = useState<boolean>(false);
 
-  const categories = ['Todos', 'Oral', 'Enteral', 'Clínico', 'Pediátrico'];
-
-  const filtered = SUPPLEMENTS_DB.filter(s => {
-    const matchSearch =
-      s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.brand.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.type.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchCat = categoryFilter === 'Todos' || s.category === categoryFilter;
-    return matchSearch && matchCat;
+  // Inverted Tags (Exclusions)
+  const [exclusions, setExclusions] = useState({
+    mustBeLactoseFree: false,
+    mustBeGlutenFree: false,
+    mustBeSoyProtein: false,
+    mustBeEggFree: false,
+    noArtificialSweeteners: false,
+    noGastricIrritants: false,
   });
+
+  const [selectedSupplement, setSelectedSupplement] = useState<Supplement | null>(null);
+
+  // Commercial Serving Calculator Modal
+  const [calcModalSup, setCalcModalSup] = useState<Supplement | null>(null);
+  const [targetKcal, setTargetKcal] = useState<string>('1500');
+
+  // Exclusion Filter Logic
+  const filteredSupplements = SUPPLEMENTS_DATABASE.filter(sup => {
+    // Search
+    const matchSearch =
+      sup.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      sup.brand.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      sup.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      sup.clinicalIndications.some(i => i.toLowerCase().includes(searchTerm.toLowerCase()));
+
+    // Brand & Molecular & Age & Format
+    const matchBrand = selectedBrand === 'Todos' || sup.brand === selectedBrand;
+    const matchMol = selectedMolecular === 'Todos' || sup.molecularClassification === selectedMolecular;
+    const matchAge = selectedAge === 'Todas las edades' || sup.ageRange === selectedAge || sup.ageRange === 'Todas las edades';
+    const matchFormat = selectedFormat === 'Todos' || sup.format === selectedFormat;
+
+    // Inverted Exclusion Filters
+    if (exclusions.mustBeLactoseFree && !sup.isLactoseFree) return false;
+    if (exclusions.mustBeGlutenFree && !sup.isGlutenFree) return false;
+    if (exclusions.mustBeSoyProtein && !sup.isSoyProtein) return false;
+    if (exclusions.mustBeEggFree && !sup.isEggFree) return false;
+    if (exclusions.noArtificialSweeteners && sup.hasArtificialSweeteners) return false;
+    if (exclusions.noGastricIrritants && sup.hasGastricIrritants) return false;
+
+    return matchSearch && matchBrand && matchMol && matchAge && matchFormat;
+  });
+
+  // Immunological risk check for powders in critical areas
+  const isCriticalArea = selectedArea === 'UCI (Cuidados Intensivos)' || selectedArea === 'Oncología' || selectedArea === 'Unidad de Quemados' || isImmunocompromised;
 
   return (
     <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
 
-      {/* Header */}
+      {/* Header & Hospital Context Banner */}
       <div className="glass-panel" style={{ padding: '2rem' }}>
-        <h2 style={{ fontSize: '1.75rem', marginBottom: '0.35rem' }} className="text-gradient">
-          Base Nacional de Suplementos
-        </h2>
-        <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>
-          Directorio de suplementos orales, enterales y clínicos disponibles en el mercado nacional e internacional.
-        </p>
-        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-          <div style={{ flex: 1, minWidth: '200px', position: 'relative' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
+          <div>
+            <h2 style={{ fontSize: '1.75rem', marginBottom: '0.35rem' }} className="text-gradient">
+              Catálogo Comercial & Base de Suplementos V3
+            </h2>
+            <p style={{ color: 'var(--text-secondary)' }}>
+              Parámetros avanzados de disolución (osmolaridad), clasificación molecular (poliméricas/modulares) y seguridad inmunológica.
+            </p>
+          </div>
+
+          {/* Hospital Context Selector */}
+          <div className="glass-card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', minWidth: '320px', borderColor: isCriticalArea ? 'rgba(245, 158, 11, 0.4)' : 'var(--glass-border)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', fontWeight: 600, color: 'var(--accent-primary)' }}>
+              <Building2 size={16} /> Entorno Hospitalario & Seguridad
+            </div>
+            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+              <select
+                className="input-glass"
+                style={{ padding: '0.4rem 0.75rem', fontSize: '0.85rem' }}
+                value={selectedArea}
+                onChange={e => setSelectedArea(e.target.value as HospitalArea)}
+              >
+                {HOSPITAL_AREAS.map(area => (
+                  <option key={area} value={area}>{area}</option>
+                ))}
+              </select>
+            </div>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', color: 'var(--text-secondary)', cursor: 'pointer', marginTop: '0.2rem' }}>
+              <input
+                type="checkbox"
+                checked={isImmunocompromised}
+                onChange={e => setIsImmunocompromised(e.target.checked)}
+              />
+              Paciente Inmunodeprimido (Alto Riesgo)
+            </label>
+          </div>
+        </div>
+
+        {/* Critical Area Infection Alert Banner */}
+        {isCriticalArea && (
+          <div style={{ marginTop: '1.25rem', padding: '1rem 1.25rem', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: 'var(--radius-md)', display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+            <ShieldAlert size={22} color="#ef4444" style={{ flexShrink: 0 }} />
+            <div style={{ fontSize: '0.875rem', color: '#fca5a5' }}>
+              <strong>Alerta de Seguridad Inmunológica ({selectedArea}):</strong> Se requiere el uso preferente de fórmulas <strong>Líquidas estériles (RTH/RTD)</strong>. Las fórmulas en polvo exigen reconstitución con agua y elevan exponencialmente el riesgo de contaminación bacteriana cruzada.
+            </div>
+          </div>
+        )}
+
+        {/* Search & Main Selectors */}
+        <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem', flexWrap: 'wrap' }}>
+          <div style={{ flex: 1, minWidth: '220px', position: 'relative' }}>
             <Search size={16} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
             <input
               type="text"
               className="input-glass"
-              placeholder="Buscar suplemento, marca o tipo..."
+              placeholder="Buscar por nombre, indicación clínica, marca (Abbott, B. Braun...)..."
               style={{ paddingLeft: '2.75rem' }}
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
             />
           </div>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            {categories.map(cat => (
-              <button
-                key={cat}
-                onClick={() => setCategoryFilter(cat)}
-                style={{
-                  padding: '0.5rem 1.1rem',
-                  borderRadius: 'var(--radius-full)',
-                  border: `1px solid ${categoryFilter === cat ? 'var(--accent-primary)' : 'var(--glass-border)'}`,
-                  background: categoryFilter === cat ? 'rgba(99, 102, 241, 0.15)' : 'transparent',
-                  color: categoryFilter === cat ? 'var(--accent-primary)' : 'var(--text-secondary)',
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                  transition: 'all 0.2s',
-                  fontSize: '0.875rem',
-                }}
-              >
-                {cat}
-              </button>
-            ))}
+
+          <select className="input-glass" style={{ width: 'auto' }} value={selectedBrand} onChange={e => setSelectedBrand(e.target.value)}>
+            {BRANDS.map(b => <option key={b} value={b}>{b === 'Todos' ? 'Todas las Marcas' : b}</option>)}
+          </select>
+
+          <select className="input-glass" style={{ width: 'auto' }} value={selectedMolecular} onChange={e => setSelectedMolecular(e.target.value)}>
+            {MOLECULAR_TYPES.map(m => <option key={m} value={m}>{m === 'Todos' ? 'Todas las Clasificaciones' : m}</option>)}
+          </select>
+
+          <select className="input-glass" style={{ width: 'auto' }} value={selectedAge} onChange={e => setSelectedAge(e.target.value)}>
+            {AGE_RANGES.map(a => <option key={a} value={a}>{a}</option>)}
+          </select>
+        </div>
+
+        {/* Inverted Exclusion Tag Filters */}
+        <div style={{ marginTop: '1.25rem', paddingTop: '1.25rem', borderTop: '1px solid var(--glass-border)' }}>
+          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>
+            Filtros de Exclusión (Tags Invertidos por Intolerancias y Químicos):
+          </p>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            {[
+              { key: 'mustBeLactoseFree', label: '🚫 Sin Lactosa' },
+              { key: 'mustBeGlutenFree', label: '🌾 Sin Gluten' },
+              { key: 'mustBeSoyProtein', label: '🌱 Proteína de Soya' },
+              { key: 'mustBeEggFree', label: '🥚 Sin Huevo' },
+              { key: 'noArtificialSweeteners', label: '🧪 Sin Edulcorantes Artificiales' },
+              { key: 'noGastricIrritants', label: '🛡️ Sin Irritantes Gástricos' },
+            ].map(tag => {
+              const active = exclusions[tag.key as keyof typeof exclusions];
+              return (
+                <button
+                  key={tag.key}
+                  onClick={() => setExclusions(prev => ({ ...prev, [tag.key]: !prev[tag.key as keyof typeof exclusions] }))}
+                  style={{
+                    padding: '0.35rem 0.85rem',
+                    borderRadius: 'var(--radius-full)',
+                    border: `1px solid ${active ? 'var(--accent-secondary)' : 'var(--glass-border)'}`,
+                    background: active ? 'rgba(236, 72, 153, 0.15)' : 'transparent',
+                    color: active ? 'var(--accent-secondary)' : 'var(--text-secondary)',
+                    fontSize: '0.8rem',
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
+                  }}
+                >
+                  {tag.label}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem' }}>
-        {[
-          { label: 'Total Suplementos', value: SUPPLEMENTS_DB.length, color: 'var(--accent-primary)' },
-          { label: 'Categorías', value: 4, color: 'var(--accent-secondary)' },
-          { label: 'Marcas', value: new Set(SUPPLEMENTS_DB.map(s => s.brand)).size, color: 'var(--accent-tertiary)' },
-          { label: 'Resultados', value: filtered.length, color: 'var(--accent-warning)' },
-        ].map((stat, i) => (
-          <div key={i} className="glass-card" style={{ padding: '1.25rem', textAlign: 'center' }}>
-            <div style={{ fontSize: '2rem', fontWeight: 700, color: stat.color, fontFamily: 'var(--font-heading)' }}>{stat.value}</div>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '0.25rem' }}>{stat.label}</div>
-          </div>
-        ))}
+      {/* Results Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+          Mostrando <strong style={{ color: 'var(--text-primary)' }}>{filteredSupplements.length}</strong> suplementos
+        </p>
       </div>
 
-      {/* Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.25rem' }}>
-        {filtered.map(sup => {
-          const catColor = categoryColors[sup.category] || { bg: 'rgba(255,255,255,0.05)', text: 'var(--text-secondary)' };
+      {/* Supplements Cards Grid */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.25rem' }}>
+        {filteredSupplements.map(sup => {
+          const isPowderInCriticalArea = sup.format === 'Polvo' && isCriticalArea;
+
           return (
             <div
               key={sup.id}
               className="glass-card"
-              style={{ padding: '1.5rem', cursor: 'pointer' }}
-              onClick={() => setSelected(sup)}
+              style={{
+                padding: '1.5rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '1rem',
+                position: 'relative',
+                border: isPowderInCriticalArea ? '1px solid rgba(239, 68, 68, 0.4)' : undefined,
+              }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-                <span style={{ padding: '0.2rem 0.7rem', borderRadius: 'var(--radius-full)', background: catColor.bg, color: catColor.text, fontSize: '0.75rem', fontWeight: 600 }}>
-                  {sup.category}
+              {/* Card top badges */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <span style={{
+                  padding: '0.2rem 0.65rem',
+                  borderRadius: 'var(--radius-full)',
+                  background: sup.molecularClassification.includes('Modular') ? 'rgba(245, 158, 11, 0.15)' : 'rgba(99, 102, 241, 0.15)',
+                  color: sup.molecularClassification.includes('Modular') ? '#f59e0b' : '#818cf8',
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                }}>
+                  {sup.molecularClassification.split(' ')[0]}
                 </span>
-                {sup.category === 'Clínico' ? <AlertCircle size={18} color="var(--accent-warning)" /> : <ShieldCheck size={18} color="var(--accent-success)" />}
+
+                <div style={{ display: 'flex', gap: '0.3rem' }}>
+                  {sup.isHypertonic && (
+                    <span title="Fórmula Hipertónica (>500 mOsm/L)" style={{ padding: '0.2rem 0.5rem', borderRadius: '4px', background: 'rgba(239,68,68,0.15)', color: '#ef4444', fontSize: '0.7rem', fontWeight: 700 }}>
+                      mOsm High
+                    </span>
+                  )}
+                  <span style={{ padding: '0.2rem 0.5rem', borderRadius: '4px', background: 'rgba(255,255,255,0.06)', color: 'var(--text-secondary)', fontSize: '0.75rem' }}>
+                    {sup.format}
+                  </span>
+                </div>
               </div>
 
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: '0.2rem' }}>{sup.name}</h3>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1rem' }}>{sup.brand} · {sup.type}</p>
-
-              {/* Macro pills */}
-              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
-                <span style={pillStyle('#6366f1')}>{sup.kcalPer100} kcal</span>
-                <span style={pillStyle('#ec4899')}>P: {sup.proteinG}g</span>
-                <span style={pillStyle('#14b8a6')}>C: {sup.carbsG}g</span>
-                <span style={pillStyle('#f59e0b')}>G: {sup.fatG}g</span>
+              {/* Title & Brand */}
+              <div>
+                <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.2rem' }}>{sup.name}</h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{sup.brand} · {sup.category}</p>
               </div>
 
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>{sup.presentation} · {sup.targetAudience}</div>
+              {/* Invalidation Alert if Powder in Critical Area */}
+              {isPowderInCriticalArea && (
+                <div style={{ padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-md)', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#ef4444', fontSize: '0.75rem', display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                  <AlertTriangle size={14} style={{ flexShrink: 0 }} />
+                  <span><strong>Riesgo de contaminación:</strong> No recomendado en {selectedArea}.</span>
+                </div>
+              )}
+
+              {/* Portion & Caloric Density */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', padding: '0.75rem', borderRadius: 'var(--radius-md)', background: 'rgba(0,0,0,0.2)' }}>
+                <div>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>Densidad Calórica</div>
+                  <div style={{ fontWeight: 600, color: 'var(--accent-primary)', fontSize: '0.9rem' }}>{sup.caloricDensity} kcal/ml</div>
+                </div>
+                <div>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>Ración Comercial</div>
+                  <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.85rem' }}>{sup.servingSize.split('(')[0]}</div>
+                </div>
+              </div>
+
+              {/* Macro breakdown per serving */}
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
+                  <span>Aporte por ración ({sup.caloriesPerServing} kcal):</span>
+                </div>
+                <div style={{ display: 'flex', gap: '0.4rem' }}>
+                  <span style={macroBadgeStyle('#818cf8')}>Prot: {sup.proteinGramsPerServing}g</span>
+                  <span style={macroBadgeStyle('#14b8a6')}>CHO: {sup.carbsGramsPerServing}g</span>
+                  <span style={macroBadgeStyle('#f59e0b')}>Grasa: {sup.fatGramsPerServing}g</span>
+                </div>
+              </div>
+
+              {/* Tags */}
+              <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+                {sup.isLactoseFree && <span style={tagStyle('#10b981')}>Sin Lactosa</span>}
+                {sup.isGlutenFree && <span style={tagStyle('#10b981')}>Sin Gluten</span>}
+                {sup.isSoyProtein && <span style={tagStyle('#14b8a6')}>Soya</span>}
+              </div>
+
+              {/* Action Buttons */}
+              <div style={{ marginTop: 'auto', display: 'flex', gap: '0.5rem', paddingTop: '0.75rem', borderTop: '1px solid var(--glass-border)' }}>
+                <button
+                  className="btn-secondary"
+                  style={{ flex: 1, padding: '0.45rem', fontSize: '0.8rem' }}
+                  onClick={() => setSelectedSupplement(sup)}
+                >
+                  Detalles Ficha
+                </button>
+                <button
+                  className="btn-primary"
+                  style={{ flex: 1, padding: '0.45rem', fontSize: '0.8rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem' }}
+                  onClick={() => { setCalcModalSup(sup); setTargetKcal('1500'); }}
+                >
+                  <Package size={14} /> Dosificar
+                </button>
+              </div>
             </div>
           );
         })}
-        {filtered.length === 0 && (
-          <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>
-            No se encontraron suplementos con ese término.
-          </div>
-        )}
       </div>
 
-      {/* Detail Modal */}
-      {selected && (
+      {/* Full Detail Modal */}
+      {selectedSupplement && (
         <div
           style={{
             position: 'fixed', inset: 0, zIndex: 1000,
-            background: 'rgba(0,0,0,0.7)',
-            backdropFilter: 'blur(8px)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            padding: '1rem',
+            background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(8px)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
           }}
-          onClick={() => setSelected(null)}
+          onClick={() => setSelectedSupplement(null)}
         >
           <div
             className="glass-panel"
-            style={{ maxWidth: '600px', width: '100%', padding: '2rem', maxHeight: '90vh', overflowY: 'auto' }}
+            style={{ maxWidth: '680px', width: '100%', padding: '2rem', maxHeight: '90vh', overflowY: 'auto' }}
             onClick={e => e.stopPropagation()}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem' }}>
               <div>
-                <h2 className="text-gradient" style={{ fontSize: '1.5rem' }}>{selected.name}</h2>
-                <p style={{ color: 'var(--text-muted)' }}>{selected.brand} · {selected.type}</p>
+                <span style={{ fontSize: '0.8rem', color: 'var(--accent-primary)', fontWeight: 600 }}>{selectedSupplement.brand}</span>
+                <h2 className="text-gradient" style={{ fontSize: '1.6rem' }}>{selectedSupplement.name}</h2>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{selectedSupplement.molecularClassification}</p>
               </div>
-              <button onClick={() => setSelected(null)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
+              <button onClick={() => setSelectedSupplement(null)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
                 <X size={24} />
               </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
+            {/* Osmolality Warning */}
+            {selectedSupplement.isHypertonic && (
+              <div style={{ padding: '0.75rem 1rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 'var(--radius-md)', marginBottom: '1rem', color: '#fca5a5', fontSize: '0.85rem', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                <AlertTriangle size={18} color="#ef4444" style={{ flexShrink: 0 }} />
+                <div>
+                  <strong>Precaución Hipertónica ({selectedSupplement.osmolalityOsmolarity} mOsm/L):</strong> Al ser &gt;500 mOsm/L a nivel enteral directo puede causar diarrea osmótica severa. Se aconseja infusión lenta o dilución.
+                </div>
+              </div>
+            )}
+
+            {/* Grid Stats */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem', marginBottom: '1.25rem' }}>
               {[
-                { label: 'Energía', value: `${selected.kcalPer100} kcal/100mL`, color: '#6366f1' },
-                { label: 'Proteínas', value: `${selected.proteinG} g/100mL`, color: '#ec4899' },
-                { label: 'Carbohidratos', value: `${selected.carbsG} g/100mL`, color: '#14b8a6' },
-                { label: 'Grasas', value: `${selected.fatG} g/100mL`, color: '#f59e0b' },
-                { label: 'Fibra', value: `${selected.fiberG} g/100mL`, color: '#10b981' },
-                { label: 'Presentación', value: selected.presentation, color: '#a78bfa' },
-              ].map((item, i) => (
-                <div key={i} style={{ padding: '1rem', borderRadius: 'var(--radius-md)', background: 'rgba(255,255,255,0.04)', borderLeft: `3px solid ${item.color}` }}>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginBottom: '0.25rem' }}>{item.label}</div>
-                  <div style={{ fontWeight: 600, color: item.color }}>{item.value}</div>
+                { label: 'Densidad Calórica', val: `${selectedSupplement.caloricDensity} kcal/ml`, color: '#6366f1' },
+                { label: 'Osmolaridad', val: `${selectedSupplement.osmolalityOsmolarity} mOsm/L`, color: selectedSupplement.isHypertonic ? '#ef4444' : '#10b981' },
+                { label: 'Formato / Envase', val: `${selectedSupplement.format} (${selectedSupplement.containerVolumeMl}ml)`, color: '#ec4899' },
+                { label: 'Proteína / Ración', val: `${selectedSupplement.proteinGramsPerServing} g`, color: '#818cf8' },
+                { label: 'Carbohidratos', val: `${selectedSupplement.carbsGramsPerServing} g`, color: '#14b8a6' },
+                { label: 'Grasas', val: `${selectedSupplement.fatGramsPerServing} g`, color: '#f59e0b' },
+              ].map((st, i) => (
+                <div key={i} style={{ padding: '0.75rem', borderRadius: 'var(--radius-md)', background: 'rgba(255,255,255,0.03)', borderLeft: `3px solid ${st.color}` }}>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{st.label}</div>
+                  <div style={{ fontWeight: 700, color: st.color, fontSize: '0.95rem' }}>{st.val}</div>
                 </div>
               ))}
             </div>
 
-            <div style={{ marginBottom: '1rem' }}>
-              <h4 style={{ marginBottom: '0.5rem', color: 'var(--text-secondary)' }}>Sabores disponibles</h4>
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                {selected.flavor.map(f => <span key={f} style={pillStyle('#6366f1')}>{f}</span>)}
+            {/* Ingredients */}
+            <div style={{ marginBottom: '1.25rem' }}>
+              <h4 style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '0.35rem' }}>Ingredientes Completos</h4>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', lineHeight: 1.6 }}>{selectedSupplement.ingredientsList}</p>
+            </div>
+
+            {/* Clinical Indications */}
+            <div style={{ marginBottom: '1.25rem' }}>
+              <h4 style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '0.35rem' }}>Indicaciones Clínicas</h4>
+              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                {selectedSupplement.clinicalIndications.map(ind => (
+                  <span key={ind} style={{ padding: '0.2rem 0.6rem', borderRadius: 'var(--radius-full)', background: 'rgba(99,102,241,0.15)', color: 'var(--accent-primary)', fontSize: '0.75rem' }}>{ind}</span>
+                ))}
               </div>
             </div>
 
+            {/* Flavors */}
             <div>
-              <h4 style={{ marginBottom: '0.5rem', color: 'var(--text-secondary)' }}>Usos clínicos indicados</h4>
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                {selected.clinicalUse.map(u => <span key={u} style={pillStyle('#14b8a6')}>{u}</span>)}
+              <h4 style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '0.35rem' }}>Sabores</h4>
+              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                {selectedSupplement.flavors.map(f => (
+                  <span key={f} style={{ padding: '0.2rem 0.6rem', borderRadius: 'var(--radius-full)', background: 'rgba(255,255,255,0.06)', color: 'var(--text-secondary)', fontSize: '0.75rem' }}>{f}</span>
+                ))}
               </div>
-            </div>
-
-            <div style={{ marginTop: '1.5rem' }}>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                <strong style={{ color: 'var(--text-secondary)' }}>Indicado para:</strong> {selected.targetAudience}
-              </p>
             </div>
           </div>
         </div>
       )}
+
+      {/* Commercial Servings Dosage Calculator Modal */}
+      {calcModalSup && (
+        <div
+          style={{
+            position: 'fixed', inset: 0, zIndex: 1000,
+            background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(8px)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
+          }}
+          onClick={() => setCalcModalSup(null)}
+        >
+          <div
+            className="glass-panel"
+            style={{ maxWidth: '520px', width: '100%', padding: '2rem' }}
+            onClick={e => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
+              <div>
+                <h3 className="text-gradient" style={{ fontSize: '1.4rem' }}>Dosificación Comercial de Raciones</h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{calcModalSup.name} ({calcModalSup.brand})</p>
+              </div>
+              <button onClick={() => setCalcModalSup(null)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
+                <X size={22} />
+              </button>
+            </div>
+
+            <div style={{ marginBottom: '1.25rem' }}>
+              <label style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.8rem', marginBottom: '0.35rem' }}>Objetivo Calórico a Prescribir (kcal/día)</label>
+              <input
+                className="input-glass"
+                type="number"
+                value={targetKcal}
+                onChange={e => setTargetKcal(e.target.value)}
+              />
+            </div>
+
+            {(() => {
+              const target = parseFloat(targetKcal) || 0;
+              if (target <= 0) return null;
+
+              const containersNeeded = target / calcModalSup.caloriesPerServing;
+              const roundedContainers = Math.ceil(containersNeeded);
+              const totalMl = roundedContainers * calcModalSup.containerVolumeMl;
+              const totalProt = roundedContainers * calcModalSup.proteinGramsPerServing;
+
+              return (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', padding: '1.25rem', borderRadius: 'var(--radius-md)', background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.2)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Envases / Raciones requeridas:</span>
+                    <span style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--accent-primary)', fontFamily: 'var(--font-heading)' }}>
+                      {roundedContainers} {calcModalSup.format === 'Polvo' ? 'latas/tomas' : 'frascos/botellas'}
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--text-muted)', paddingTop: '0.5rem', borderTop: '1px solid var(--glass-border)' }}>
+                    <span>Volumen total infundido: <strong>{totalMl} ml/día</strong></span>
+                    <span>Aporte de Proteína: <strong style={{ color: '#818cf8' }}>{totalProt.toFixed(1)} g/día</strong></span>
+                  </div>
+                </div>
+              );
+            })()}
+
+            <button className="btn-primary" style={{ width: '100%', marginTop: '1.25rem' }} onClick={() => setCalcModalSup(null)}>
+              Confirmar Prescripción
+            </button>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
 
-function pillStyle(color: string) {
+function macroBadgeStyle(color: string) {
   return {
-    padding: '0.2rem 0.6rem',
-    borderRadius: 'var(--radius-full)',
-    background: `${color}22`,
+    padding: '0.2rem 0.5rem',
+    borderRadius: 'var(--radius-sm)',
+    background: `${color}15`,
     color: color,
     fontSize: '0.75rem',
     fontWeight: 600,
-    border: `1px solid ${color}44`,
+  };
+}
+
+function tagStyle(color: string) {
+  return {
+    padding: '0.15rem 0.5rem',
+    borderRadius: 'var(--radius-full)',
+    background: `${color}15`,
+    color: color,
+    fontSize: '0.7rem',
+    fontWeight: 500,
   };
 }

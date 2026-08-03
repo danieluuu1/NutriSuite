@@ -8,24 +8,62 @@ export type TabType =
 
 export type FoodTableSource = 'PERU' | 'INCAP' | 'MEXICO' | 'ECUADOR' | 'USDA';
 
+export type HospitalArea = 
+  | 'UCI (Cuidados Intensivos)'
+  | 'Oncología'
+  | 'Unidad de Quemados'
+  | 'Cuidados Intermedios'
+  | 'Cirugía'
+  | 'Medicina Interna'
+  | 'Neonatología'
+  | 'Ginecología'
+  | 'Emergencias';
+
+export type SupplementFormat = 'Líquido (RTD/RTH)' | 'Polvo';
+
+export type MolecularClassification = 
+  | 'Polimérica (Macronutrientes intactos)'
+  | 'Modular (Nutriente único aislado)'
+  | 'Oligomérica / Semi-elemental (Peptídica)'
+  | 'Elemental (Aminoácidos libres)';
+
 export interface Supplement {
   id: string;
   name: string;
-  brand: string;
-  category: 'Clínico / Enteral' | 'Oral / Deporte' | 'Hiperproteico' | 'Especializado (Renal/Hepático)' | 'Módulo Nutricional' | 'Pediátrico';
+  brand: 'Abbott' | 'Nestlé' | 'Fresenius Kabi' | 'B. Braun' | 'Nutricia' | 'Otro';
+  category: 'Clínico / Enteral' | 'Oral / Deporte' | 'Hiperproteico' | 'Especializado (Renal/Hepático/Diabetes)' | 'Módulo Nutricional' | 'Pediátrico';
+  molecularClassification: MolecularClassification;
   targetAudience: string;
-  presentation: string; // e.g. "Lata 400g", "Brik 200ml"
-  caloriesPerServing: number;
-  proteinGrams: number;
-  carbsGrams: number;
-  fatGrams: number;
-  fiberGrams: number;
-  keyMicros: { [key: string]: string }; // e.g. { "Calcio": "250mg", "Vitamina D": "5mcg" }
-  osmolality?: number; // mOsm/kg
+  ageRange: 'Pediátrico (<10 años)' | 'Adultos (18-65 años)' | 'Adulto Mayor (>65 años)' | 'Todas las edades';
+  format: SupplementFormat; // Polvo vs Líquido
+  presentation: string; // e.g. "Botella 200ml", "Lata 400g", "Brik 237ml", "Sachet RTH 500ml", "Botella HDPE 500ml"
+  containerVolumeMl: number; // volumen o peso total por envase
+  servingSize: string; // ración estandarizada (ej: "1 botella de 200ml", "6 cucharas / 52g")
+  caloriesPerServing: number; // kcal por ración
+  caloriesPer100: number; // kcal por 100ml o 100g
+  caloricDensity: number; // kcal/ml (ej. 1.0 normocalórico, 1.5 hipercalórico, 2.0 concentrado)
+  proteinGramsPerServing: number;
+  carbsGramsPerServing: number;
+  fatGramsPerServing: number;
+  fiberGramsPerServing: number;
+  osmolalityOsmolarity: number; // mOsm/L o mOsm/kg
+  isHypertonic: boolean; // > 500 mOsm/L
+  // Biologic & Chemical Tags for Exclusion Filtering
   isLactoseFree: boolean;
   isGlutenFree: boolean;
+  isSoyProtein: boolean;
+  isWheyProtein: boolean;
+  isEggFree: boolean;
+  isCaseinFree: boolean;
+  hasArtificialColorants: boolean;
+  hasPreservatives: boolean;
+  hasArtificialSweeteners: boolean;
+  hasGastricIrritants: boolean; // aditivos o químicos irritantes
+  flavors: string[]; // Sabores disponibles (ej: Vainilla, Café, Chocolate)
+  flavorFormatRestrictions?: { [flavor: string]: SupplementFormat }; // ej: { "Café": "Líquido (RTD/RTH)" }
+  clinicalIndications: string[];
+  ingredientsList: string;
   priceEstimateUSD: number;
-  channel: 'Supermercado' | 'Farmacia / Clínico' | 'Ambos';
   description: string;
 }
 
@@ -57,7 +95,7 @@ export interface BarcodeProduct {
   category: string;
   novaGroup: NovaGroup;
   novaDescription: string;
-  warnings: string[]; // e.g. ["ALTO EN AZÚCARES", "ALTO EN GRASAS SATURADAS", "ALTO EN SODIO"]
+  warnings: string[]; // e.g. ["EXCESO EN AZÚCARES", "EXCESO EN SODIO"]
   nutriScore: 'A' | 'B' | 'C' | 'D' | 'E';
   calories100g: number;
   protein100g: number;
@@ -69,6 +107,12 @@ export interface BarcodeProduct {
   isCustom?: boolean;
 }
 
+export interface AmputationLimb {
+  id: string;
+  name: string;
+  percentage: number; // Porcentaje de peso corporal del miembro (Osterkamp)
+}
+
 export interface ClinicalPatient {
   id: string;
   name: string;
@@ -76,21 +120,28 @@ export interface ClinicalPatient {
   gender: 'M' | 'F';
   weightKg: number;
   heightCm: number;
+  hospitalArea?: HospitalArea;
+  isImmunocompromised?: boolean;
+  dietType?: 'Omnívora' | 'Vegetariana' | 'Vegana' | 'Renal' | 'Diabética';
   clinicalCondition: string;
   activityFactor: number;
-  stressFactor: number;
+  stressFactor: number; // Factor de estrés catabólico (1.1 - 2.0)
+  stressConditionLabel?: string;
+  bodyFatPercent?: number; // Para Katch-McArdle
+  amputations?: AmputationLimb[]; // Miembros amputados
   armCircumferenceCm?: number;
   calfCircumferenceCm?: number;
   tricepsSkinfoldMm?: number;
   albuminGdl?: number;
-  lymphocytesMml3?: number;
+  transferrinMgdl?: number;
+  prealbuminMgdl?: number;
   glycemiaMgdl?: number;
-  screeningTool: 'MUST' | 'NRS-2002' | 'MNA' | 'VGS';
-  screeningScore: number;
-  screeningRiskLevel: 'Bajo Riesgo' | 'Riesgo Moderado' | 'Riesgo Alto / Desnutrición';
-  pesProblem: string;
-  pesEtiology: string;
-  pesSignsSymptoms: string;
+  screeningTool?: 'MUST' | 'NRS-2002' | 'MNA' | 'VGS';
+  screeningScore?: number;
+  screeningRiskLevel?: 'Bajo Riesgo' | 'Riesgo Moderado' | 'Riesgo Alto / Desnutrición';
+  pesProblem?: string;
+  pesEtiology?: string;
+  pesSignsSymptoms?: string;
 }
 
 export interface EnteralFormula {
@@ -101,18 +152,18 @@ export interface EnteralFormula {
   proteinGPer100ml: number;
   carbsGPer100ml: number;
   fatGPer100ml: number;
-  waterPercentage: number; // e.g. 84%
-  osmolarity: number; // mOsm/L
-  type: 'Polimérica' | 'Oligomérica' | 'Especializada Renal' | 'Especializada Hepática' | 'Hiperproteica';
+  waterPercentage: number;
+  osmolarity: number;
+  type: 'Polimérica' | 'Oligomérica' | 'Especializada Renal' | 'Especializada Hepática' | 'Hiperproteica' | 'Modular';
 }
 
 export interface ParenteralCalculationInput {
   patientWeightKg: number;
   targetCalories: number;
-  aminoAcidsGPerKg: number; // e.g. 1.2 - 2.0 g/kg
-  dextroseGIR: number; // Glucose Infusion Rate mg/kg/min (target 2-4)
-  lipidsGPerKg: number; // e.g. 0.7 - 1.5 g/kg
-  sodiumMeq: number; // Meq/day
+  aminoAcidsGPerKg: number;
+  dextroseGIR: number;
+  lipidsGPerKg: number;
+  sodiumMeq: number;
   potassiumMeq: number;
   calciumMeq: number;
   magnesiumMeq: number;
@@ -131,7 +182,7 @@ export interface ParenteralCalculationResult {
   lipidsCalories: number;
   nonProteinCalories: number;
   nitrogenGrams: number;
-  cnpNRatio: number; // Non-protein kcal to Nitrogen ratio
+  cnpNRatio: number;
   totalVolumeMl: number;
   osmolarityMOsmL: number;
   isCentralLineRequired: boolean;
